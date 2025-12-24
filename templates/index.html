@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sales Performance Analytics</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <h1>📊 Sales Performance Analytics</h1>
+            <p>Upload your sales data and get actionable insights</p>
+        </header>
+
+        <!-- Upload Section -->
+        <section class="upload-section">
+            <div class="upload-card">
+                <h2>📁 Upload Sales Data</h2>
+                <p class="upload-info">
+                    Required CSV columns: <code>order_id, order_date, customer_id, product_id, quantity, unit_price, region</code>
+                </p>
+                <form id="uploadForm" enctype="multipart/form-data">
+                    <div class="file-input-wrapper">
+                        <input type="file" id="csvFile" name="file" accept=".csv" required>
+                        <label for="csvFile" class="file-label">
+                            <span id="fileName">Choose CSV file...</span>
+                        </label>
+                    </div>
+                    <div class="button-group">
+                        <button type="submit" class="btn btn-primary" id="uploadBtn">
+                            📤 Upload & Analyze
+                        </button>
+                        <button type="button" class="btn btn-secondary" id="downloadBtn" disabled>
+                            📥 Download Report
+                        </button>
+                    </div>
+                </form>
+                <div id="uploadStatus" class="status-message"></div>
+            </div>
+        </section>
+
+        <!-- KPI Section -->
+        <section class="kpi-section" id="kpiSection" style="display: none;">
+            <h2>📈 Key Performance Indicators</h2>
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-icon">💰</div>
+                    <div class="kpi-value" id="totalRevenue">$0</div>
+                    <div class="kpi-label">Total Revenue</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-icon">📦</div>
+                    <div class="kpi-value" id="totalOrders">0</div>
+                    <div class="kpi-label">Total Orders</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-icon">👥</div>
+                    <div class="kpi-value" id="totalCustomers">0</div>
+                    <div class="kpi-label">Total Customers</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-icon">📊</div>
+                    <div class="kpi-value" id="avgOrderValue">$0</div>
+                    <div class="kpi-label">Avg Order Value</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Charts Section -->
+        <section class="charts-section" id="chartsSection" style="display: none;">
+            <h2>📉 Visual Analytics</h2>
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <h3>📈 Monthly Revenue Trend</h3>
+                    <canvas id="monthlyRevenueChart"></canvas>
+                </div>
+                <div class="chart-card">
+                    <h3>🏆 Top 5 Products by Revenue</h3>
+                    <canvas id="topProductsChart"></canvas>
+                </div>
+                <div class="chart-card">
+                    <h3>🌍 Region-wise Performance</h3>
+                    <canvas id="regionChart"></canvas>
+                </div>
+                <div class="chart-card">
+                    <h3>📊 Region Revenue Distribution</h3>
+                    <canvas id="regionPieChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Data Tables Section -->
+        <section class="tables-section" id="tablesSection" style="display: none;">
+            <h2>📋 Detailed Analytics</h2>
+            <div class="tables-grid">
+                <div class="table-card">
+                    <h3>🏆 Top Products</h3>
+                    <table id="productsTable">
+                        <thead>
+                            <tr>
+                                <th>Product ID</th>
+                                <th>Revenue</th>
+                                <th>Quantity</th>
+                                <th>Orders</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+                <div class="table-card">
+                    <h3>🌍 Region Performance</h3>
+                    <table id="regionsTable">
+                        <thead>
+                            <tr>
+                                <th>Region</th>
+                                <th>Revenue</th>
+                                <th>Orders</th>
+                                <th>Customers</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>Sales Performance Analytics Web App | Built with Python, Flask, SQLite & Chart.js</p>
+        </footer>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay" style="display: none;">
+        <div class="spinner"></div>
+        <p>Analyzing your data...</p>
+    </div>
+
+    <script src="{{ url_for('static', filename='charts.js') }}"></script>
+</body>
+</html>

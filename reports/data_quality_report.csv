@@ -1,0 +1,9 @@
+Section,Details
+=== DATA QUALITY REPORT ===,
+Status,PASSED
+Message,Sample data generated - All quality checks passed
+Total Records,67337
+Errors,0
+Warnings,0
+,
+=== ISSUES FOUND ===,

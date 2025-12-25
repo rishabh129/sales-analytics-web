@@ -173,6 +173,62 @@ body {
     transform: none;
 }
 
+/* Toggle Switch */
+.toggle-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    padding: 8px 15px;
+    background: var(--background-color);
+    border-radius: 8px;
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+    transition: all 0.2s ease;
+}
+
+.toggle-label:hover {
+    background: #e5e7eb;
+}
+
+.toggle-label input[type="checkbox"] {
+    display: none;
+}
+
+.toggle-slider {
+    position: relative;
+    width: 44px;
+    height: 24px;
+    background: #cbd5e1;
+    border-radius: 12px;
+    transition: all 0.3s ease;
+}
+
+.toggle-slider::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 20px;
+    height: 20px;
+    background: white;
+    border-radius: 50%;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.toggle-label input:checked + .toggle-slider {
+    background: var(--accent-color);
+}
+
+.toggle-label input:checked + .toggle-slider::after {
+    transform: translateX(20px);
+}
+
+.toggle-text {
+    user-select: none;
+}
+
 .status-message {
     margin-top: 15px;
     padding: 12px 20px;
@@ -334,6 +390,281 @@ td {
 
 tbody tr:hover {
     background: rgba(79, 70, 229, 0.05);
+}
+
+/* Data Quality Banner */
+.quality-banner {
+    margin-bottom: 30px;
+    display: none;
+}
+
+.quality-status {
+    background: var(--card-background);
+    border-radius: 16px;
+    padding: 20px 25px;
+    box-shadow: var(--shadow);
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.quality-status.quality-passed {
+    border-left: 5px solid var(--secondary-color);
+}
+
+.quality-status.quality-warning {
+    border-left: 5px solid var(--accent-color);
+}
+
+.quality-status.quality-error {
+    border-left: 5px solid var(--danger-color);
+}
+
+.quality-status .status-icon {
+    font-size: 2rem;
+}
+
+.quality-status .status-info {
+    flex: 1;
+    min-width: 200px;
+}
+
+.quality-status .status-info h3 {
+    font-size: 1.1rem;
+    margin-bottom: 4px;
+}
+
+.quality-status .status-info p {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+}
+
+.quality-status .status-stats {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.stat-badge {
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    background: var(--background-color);
+    color: var(--text-primary);
+}
+
+.stat-errors {
+    background: rgba(239, 68, 68, 0.1);
+    color: var(--danger-color);
+}
+
+.stat-warnings {
+    background: rgba(245, 158, 11, 0.1);
+    color: var(--accent-color);
+}
+
+/* Data Quality Section */
+.quality-section {
+    margin-bottom: 30px;
+    display: none;
+}
+
+.quality-card {
+    background: var(--card-background);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+}
+
+.quality-header {
+    padding: 18px 25px;
+    background: var(--background-color);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.quality-header:hover {
+    background: #e5e7eb;
+}
+
+.quality-header h3 {
+    font-size: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.quality-header .toggle-icon {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+}
+
+.quality-content {
+    padding: 25px;
+    border-top: 1px solid var(--border-color);
+}
+
+.quality-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 20px;
+}
+
+.quality-table th {
+    background: var(--background-color);
+    padding: 12px 15px;
+    text-align: left;
+    font-weight: 600;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-primary);
+}
+
+.quality-table td {
+    padding: 12px 15px;
+    border-bottom: 1px solid var(--border-color);
+    color: var(--text-secondary);
+}
+
+.quality-table td code {
+    background: var(--background-color);
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.85rem;
+}
+
+.quality-table tr.issue-error {
+    background: rgba(239, 68, 68, 0.03);
+}
+
+.quality-table tr.issue-warning {
+    background: rgba(245, 158, 11, 0.03);
+}
+
+/* Severity Badges */
+.severity-badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.severity-error {
+    background: rgba(239, 68, 68, 0.1);
+    color: var(--danger-color);
+}
+
+.severity-warning {
+    background: rgba(245, 158, 11, 0.1);
+    color: var(--accent-color);
+}
+
+/* No Issues Message */
+.no-issues {
+    text-align: center;
+    padding: 30px;
+    color: var(--secondary-color);
+}
+
+.no-issues span {
+    font-size: 2rem;
+    display: block;
+    margin-bottom: 10px;
+}
+
+/* Quality Action Buttons */
+.quality-actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 20px;
+    padding-top: 20px;
+    padding-bottom: 10px;
+    padding-left: 10px;
+    border-top: 1px solid var(--border-color);
+    justify-content: flex-start;
+}
+
+.quality-section {
+    margin-bottom: 50px;
+    display: none;
+}
+
+.btn-warning {
+    background: var(--accent-color);
+    color: white;
+}
+
+.btn-warning:hover {
+    background: #d97706;
+    transform: translateY(-2px);
+    box-shadow: var(--shadow);
+}
+
+.btn-outline {
+    background: transparent;
+    color: var(--primary-color);
+    border: 2px solid var(--primary-color);
+}
+
+.btn-outline:hover {
+    background: var(--primary-color);
+    color: white;
+    transform: translateY(-2px);
+}
+
+/* Corrections Applied Box */
+.corrections-applied {
+    background: rgba(16, 185, 129, 0.1);
+    border: 1px solid var(--secondary-color);
+    border-radius: 8px;
+    padding: 15px 20px;
+    margin-top: 20px;
+}
+
+.corrections-applied h4 {
+    color: var(--secondary-color);
+    margin-bottom: 10px;
+    font-size: 0.95rem;
+}
+
+.corrections-applied ul {
+    margin: 0;
+    padding-left: 20px;
+    color: var(--text-secondary);
+}
+
+.corrections-applied li {
+    margin-bottom: 5px;
+}
+
+/* Analytics Actions */
+.analytics-actions {
+    margin-bottom: 30px;
+    display: none;
+}
+
+.action-card {
+    background: var(--card-background);
+    border-radius: 16px;
+    padding: 20px 25px;
+    box-shadow: var(--shadow);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.action-card p {
+    color: var(--text-secondary);
 }
 
 /* Footer */

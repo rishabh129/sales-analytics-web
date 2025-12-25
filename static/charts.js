@@ -1,6 +1,6 @@
 /**
  * Sales Performance Analytics - Charts and UI Logic
- * Handles file upload, API calls, and Chart.js visualizations
+ * Includes Data Quality Validation Flow
  */
 
 // Chart instances
@@ -17,11 +17,36 @@ const uploadBtn = document.getElementById('uploadBtn');
 const downloadBtn = document.getElementById('downloadBtn');
 const uploadStatus = document.getElementById('uploadStatus');
 const loadingOverlay = document.getElementById('loadingOverlay');
+const loadingText = document.getElementById('loadingText');
+
+// Quality Section Elements
+const qualityBanner = document.getElementById('qualityBanner');
+const qualitySection = document.getElementById('qualitySection');
+const qualityStatus = document.getElementById('qualityStatus');
+const qualityIcon = document.getElementById('qualityIcon');
+const qualityTitle = document.getElementById('qualityTitle');
+const qualityMessage = document.getElementById('qualityMessage');
+const qualityTableBody = document.getElementById('qualityTableBody');
+const qualityContent = document.getElementById('qualityContent');
+const noIssues = document.getElementById('noIssues');
+const autoFixBtn = document.getElementById('autoFixBtn');
+const downloadQualityBtn = document.getElementById('downloadQualityBtn');
+const proceedBtn = document.getElementById('proceedBtn');
+const analyticsActions = document.getElementById('analyticsActions');
+
+// Stats badges
+const statRecords = document.getElementById('statRecords');
+const statErrors = document.getElementById('statErrors');
+const statWarnings = document.getElementById('statWarnings');
 
 // Sections
 const kpiSection = document.getElementById('kpiSection');
 const chartsSection = document.getElementById('chartsSection');
 const tablesSection = document.getElementById('tablesSection');
+
+// Sample Data Button
+const sampleBtn = document.getElementById('sampleBtn');
+const includeBadDataToggle = document.getElementById('includeBadData');
 
 // Chart color palette
 const colors = {
@@ -46,14 +71,14 @@ const chartColors = [
     colors.danger
 ];
 
-// Sample Data Button
-const sampleBtn = document.getElementById('sampleBtn');
-
 // Event Listeners
 csvFileInput.addEventListener('change', handleFileSelect);
 uploadForm.addEventListener('submit', handleUpload);
 downloadBtn.addEventListener('click', handleDownload);
 sampleBtn.addEventListener('click', handleSampleData);
+autoFixBtn.addEventListener('click', handleAutoFix);
+downloadQualityBtn.addEventListener('click', handleDownloadQualityReport);
+proceedBtn.addEventListener('click', handleProceedAnalysis);
 
 /**
  * Handle file selection
@@ -65,59 +90,14 @@ function handleFileSelect(e) {
     } else {
         fileName.textContent = 'Choose CSV file...';
     }
+    // Reset UI when new file selected
+    hideAnalytics();
+    qualityBanner.style.display = 'none';
+    qualitySection.style.display = 'none';
 }
 
 /**
- * Handle sample data generation
- */
-async function handleSampleData() {
-    showLoading(true);
-    
-    try {
-        // Generate sample data
-        const generateResponse = await fetch('/generate-sample', {
-            method: 'POST'
-        });
-        
-        const generateResult = await generateResponse.json();
-        
-        if (!generateResponse.ok) {
-            throw new Error(generateResult.error || 'Sample generation failed');
-        }
-        
-        showStatus(`✅ ${generateResult.message}`, 'success');
-        fileName.textContent = `Sample Data (${generateResult.records.toLocaleString()} records)`;
-        
-        // Fetch analytics
-        const analyzeResponse = await fetch('/analyze');
-        const analyzeResult = await analyzeResponse.json();
-        
-        if (!analyzeResponse.ok) {
-            throw new Error(analyzeResult.error || 'Analysis failed');
-        }
-        
-        // Update UI with results
-        updateKPIs(analyzeResult.kpis);
-        updateCharts(analyzeResult);
-        updateTables(analyzeResult);
-        
-        // Show sections
-        kpiSection.style.display = 'block';
-        chartsSection.style.display = 'block';
-        tablesSection.style.display = 'block';
-        
-        // Enable download button
-        downloadBtn.disabled = false;
-        
-    } catch (error) {
-        showStatus(`❌ ${error.message}`, 'error');
-    } finally {
-        showLoading(false);
-    }
-}
-
-/**
- * Handle file upload and analysis
+ * Handle file upload - validates first, doesn't analyze immediately
  */
 async function handleUpload(e) {
     e.preventDefault();
@@ -128,8 +108,8 @@ async function handleUpload(e) {
         return;
     }
 
-    // Show loading
-    showLoading(true);
+    showLoading(true, 'Uploading and validating data...');
+    hideAnalytics();
     
     try {
         // Upload file
@@ -147,9 +127,245 @@ async function handleUpload(e) {
             throw new Error(uploadResult.error || 'Upload failed');
         }
         
-        showStatus(`✅ ${uploadResult.message}`, 'success');
+        // Show validation results
+        showValidationResults(uploadResult.validation);
+        showStatus(`📁 File uploaded: ${uploadResult.records.toLocaleString()} records`, 'success');
         
-        // Fetch analytics
+    } catch (error) {
+        showStatus(`❌ ${error.message}`, 'error');
+        qualityBanner.style.display = 'none';
+        qualitySection.style.display = 'none';
+    } finally {
+        showLoading(false);
+    }
+}
+
+/**
+ * Handle sample data generation
+ */
+async function handleSampleData() {
+    const includeBadData = includeBadDataToggle.checked;
+    const loadingMsg = includeBadData 
+        ? 'Generating sample data with issues (50K-150K records)...'
+        : 'Generating clean sample data (50K-150K records)...';
+    showLoading(true, loadingMsg);
+    hideAnalytics();
+    
+    try {
+        // Generate sample data
+        const generateResponse = await fetch('/generate-sample', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ include_bad_data: includeBadData })
+        });
+        
+        const generateResult = await generateResponse.json();
+        
+        if (!generateResponse.ok) {
+            throw new Error(generateResult.error || 'Sample generation failed');
+        }
+        
+        showStatus(`✅ ${generateResult.message}`, 'success');
+        fileName.textContent = `Sample Data (${generateResult.records.toLocaleString()} records)`;
+        
+        // Show validation results
+        showValidationResults(generateResult.validation);
+        
+        // Auto-proceed to analysis only if clean data
+        if (generateResult.validation.can_analyze && !includeBadData) {
+            await runAnalysis();
+        }
+        
+    } catch (error) {
+        showStatus(`❌ ${error.message}`, 'error');
+    } finally {
+        showLoading(false);
+    }
+}
+
+/**
+ * Show validation results in UI
+ */
+function showValidationResults(validation) {
+    qualityBanner.style.display = 'block';
+    qualitySection.style.display = 'block';
+    
+    // Clear any previous corrections display
+    const existingCorrections = document.querySelector('.corrections-applied');
+    if (existingCorrections) existingCorrections.remove();
+    
+    // Update banner based on status
+    qualityStatus.className = `quality-status quality-${validation.status}`;
+    
+    if (validation.status === 'passed') {
+        qualityIcon.textContent = '🟢';
+        qualityTitle.textContent = 'Data Quality: Passed';
+        qualityMessage.textContent = validation.status_message;
+    } else if (validation.status === 'warning') {
+        qualityIcon.textContent = '🟡';
+        qualityTitle.textContent = 'Data Quality: Warnings Found';
+        qualityMessage.textContent = validation.status_message;
+    } else {
+        qualityIcon.textContent = '🔴';
+        qualityTitle.textContent = 'Data Quality: Errors Found';
+        qualityMessage.textContent = validation.status_message;
+    }
+    
+    // Update stats
+    statRecords.textContent = `${validation.total_records.toLocaleString()} records`;
+    
+    if (validation.error_count > 0) {
+        statErrors.textContent = `${validation.error_count} errors`;
+        statErrors.style.display = 'inline-block';
+    } else {
+        statErrors.style.display = 'none';
+    }
+    
+    if (validation.warning_count > 0) {
+        statWarnings.textContent = `${validation.warning_count} warnings`;
+        statWarnings.style.display = 'inline-block';
+    } else {
+        statWarnings.style.display = 'none';
+    }
+    
+    // Populate issues table
+    if (validation.issues && validation.issues.length > 0) {
+        qualityTableBody.innerHTML = validation.issues.map(issue => `
+            <tr class="issue-${issue.severity}">
+                <td>
+                    <span class="severity-badge severity-${issue.severity}">
+                        ${issue.severity === 'error' ? '❌ Error' : '⚠️ Warning'}
+                    </span>
+                </td>
+                <td>${issue.check_type}</td>
+                <td><code>${issue.column}</code></td>
+                <td>${issue.issue}</td>
+                <td><strong>${issue.count.toLocaleString()}</strong></td>
+            </tr>
+        `).join('');
+        document.querySelector('.quality-table').style.display = 'table';
+        noIssues.style.display = 'none';
+    } else {
+        document.querySelector('.quality-table').style.display = 'none';
+        noIssues.style.display = 'block';
+    }
+    
+    // Show/hide action buttons
+    const hasWarnings = validation.warning_count > 0;
+    const hasErrors = validation.error_count > 0;
+    
+    autoFixBtn.style.display = (hasWarnings || hasErrors) ? 'inline-flex' : 'none';
+    proceedBtn.style.display = validation.can_analyze ? 'inline-flex' : 'none';
+    
+    // Show corrections if applied
+    if (validation.corrections_applied && validation.corrections_applied.length > 0) {
+        let correctionsHtml = '<div class="corrections-applied"><h4>✅ Corrections Applied:</h4><ul>';
+        validation.corrections_applied.forEach(c => {
+            correctionsHtml += `<li>${c.action} (${c.count} affected)</li>`;
+        });
+        correctionsHtml += '</ul></div>';
+        
+        const existingCorrections = document.querySelector('.corrections-applied');
+        if (existingCorrections) existingCorrections.remove();
+        
+        qualityContent.insertAdjacentHTML('beforeend', correctionsHtml);
+    }
+}
+
+/**
+ * Toggle quality report visibility
+ */
+function toggleQualityReport() {
+    const content = document.getElementById('qualityContent');
+    const icon = document.getElementById('toggleIcon');
+    
+    if (content.style.display === 'none') {
+        content.style.display = 'block';
+        icon.textContent = '▼';
+    } else {
+        content.style.display = 'none';
+        icon.textContent = '▶';
+    }
+}
+
+// Make toggleQualityReport available globally
+window.toggleQualityReport = toggleQualityReport;
+
+/**
+ * Handle auto-fix button click
+ */
+async function handleAutoFix() {
+    showLoading(true, 'Applying auto-corrections...');
+    
+    try {
+        const response = await fetch('/auto-fix', { method: 'POST' });
+        const result = await response.json();
+        
+        if (!response.ok) {
+            throw new Error(result.error || 'Auto-fix failed');
+        }
+        
+        showStatus(`✅ ${result.message}`, 'success');
+        showValidationResults(result.validation);
+        
+    } catch (error) {
+        showStatus(`❌ ${error.message}`, 'error');
+    } finally {
+        showLoading(false);
+    }
+}
+
+/**
+ * Handle download quality report
+ */
+async function handleDownloadQualityReport() {
+    try {
+        const response = await fetch('/download-quality-report');
+        if (!response.ok) throw new Error('Download failed');
+        
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'data_quality_report.csv';
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        a.remove();
+    } catch (error) {
+        showStatus(`❌ ${error.message}`, 'error');
+    }
+}
+
+/**
+ * Handle proceed to analysis
+ */
+async function handleProceedAnalysis() {
+    showLoading(true, 'Loading data for analysis...');
+    
+    try {
+        const response = await fetch('/proceed-analysis', { method: 'POST' });
+        const result = await response.json();
+        
+        if (!response.ok) {
+            throw new Error(result.error || 'Failed to proceed');
+        }
+        
+        await runAnalysis();
+        
+    } catch (error) {
+        showStatus(`❌ ${error.message}`, 'error');
+        showLoading(false);
+    }
+}
+
+/**
+ * Run analysis and display results
+ */
+async function runAnalysis() {
+    showLoading(true, 'Running analytics...');
+    
+    try {
         const analyzeResponse = await fetch('/analyze');
         const analyzeResult = await analyzeResponse.json();
         
@@ -162,19 +378,29 @@ async function handleUpload(e) {
         updateCharts(analyzeResult);
         updateTables(analyzeResult);
         
-        // Show sections
+        // Show analytics sections
         kpiSection.style.display = 'block';
         chartsSection.style.display = 'block';
         tablesSection.style.display = 'block';
+        analyticsActions.style.display = 'block';
         
-        // Enable download button
-        downloadBtn.disabled = false;
+        showStatus('✅ Analysis complete!', 'success');
         
     } catch (error) {
         showStatus(`❌ ${error.message}`, 'error');
     } finally {
         showLoading(false);
     }
+}
+
+/**
+ * Hide analytics sections
+ */
+function hideAnalytics() {
+    kpiSection.style.display = 'none';
+    chartsSection.style.display = 'none';
+    tablesSection.style.display = 'none';
+    analyticsActions.style.display = 'none';
 }
 
 /**
@@ -229,7 +455,6 @@ function updateCharts(data) {
 function createMonthlyRevenueChart(data) {
     const ctx = document.getElementById('monthlyRevenueChart').getContext('2d');
     
-    // Destroy existing chart
     if (monthlyRevenueChart) {
         monthlyRevenueChart.destroy();
     }
@@ -257,34 +482,20 @@ function createMonthlyRevenueChart(data) {
             responsive: true,
             maintainAspectRatio: true,
             plugins: {
-                legend: {
-                    display: false
-                },
+                legend: { display: false },
                 tooltip: {
                     callbacks: {
-                        label: function(context) {
-                            return `Revenue: ${formatCurrency(context.raw)}`;
-                        }
+                        label: ctx => `Revenue: ${formatCurrency(ctx.raw)}`
                     }
                 }
             },
             scales: {
                 y: {
                     beginAtZero: true,
-                    ticks: {
-                        callback: function(value) {
-                            return formatCurrency(value);
-                        }
-                    },
-                    grid: {
-                        color: 'rgba(0, 0, 0, 0.05)'
-                    }
+                    ticks: { callback: value => formatCurrency(value) },
+                    grid: { color: 'rgba(0, 0, 0, 0.05)' }
                 },
-                x: {
-                    grid: {
-                        display: false
-                    }
-                }
+                x: { grid: { display: false } }
             }
         }
     });
@@ -316,34 +527,20 @@ function createTopProductsChart(data) {
             responsive: true,
             maintainAspectRatio: true,
             plugins: {
-                legend: {
-                    display: false
-                },
+                legend: { display: false },
                 tooltip: {
                     callbacks: {
-                        label: function(context) {
-                            return `Revenue: ${formatCurrency(context.raw)}`;
-                        }
+                        label: ctx => `Revenue: ${formatCurrency(ctx.raw)}`
                     }
                 }
             },
             scales: {
                 y: {
                     beginAtZero: true,
-                    ticks: {
-                        callback: function(value) {
-                            return formatCurrency(value);
-                        }
-                    },
-                    grid: {
-                        color: 'rgba(0, 0, 0, 0.05)'
-                    }
+                    ticks: { callback: value => formatCurrency(value) },
+                    grid: { color: 'rgba(0, 0, 0, 0.05)' }
                 },
-                x: {
-                    grid: {
-                        display: false
-                    }
-                }
+                x: { grid: { display: false } }
             }
         }
     });
@@ -369,51 +566,26 @@ function createRegionChart(data) {
                 backgroundColor: colors.secondary,
                 borderRadius: 8,
                 borderSkipped: false
-            }, {
-                label: 'Orders',
-                data: data.map(d => d.orders * 100), // Scale for visibility
-                backgroundColor: colors.accent,
-                borderRadius: 8,
-                borderSkipped: false,
-                hidden: true
             }]
         },
         options: {
             responsive: true,
             maintainAspectRatio: true,
             plugins: {
-                legend: {
-                    display: true,
-                    position: 'top'
-                },
+                legend: { display: false },
                 tooltip: {
                     callbacks: {
-                        label: function(context) {
-                            if (context.dataset.label === 'Revenue') {
-                                return `Revenue: ${formatCurrency(context.raw)}`;
-                            }
-                            return `Orders: ${context.raw / 100}`;
-                        }
+                        label: ctx => `Revenue: ${formatCurrency(ctx.raw)}`
                     }
                 }
             },
             scales: {
                 y: {
                     beginAtZero: true,
-                    ticks: {
-                        callback: function(value) {
-                            return formatCurrency(value);
-                        }
-                    },
-                    grid: {
-                        color: 'rgba(0, 0, 0, 0.05)'
-                    }
+                    ticks: { callback: value => formatCurrency(value) },
+                    grid: { color: 'rgba(0, 0, 0, 0.05)' }
                 },
-                x: {
-                    grid: {
-                        display: false
-                    }
-                }
+                x: { grid: { display: false } }
             }
         }
     });
@@ -446,17 +618,14 @@ function createRegionPieChart(data) {
             plugins: {
                 legend: {
                     position: 'right',
-                    labels: {
-                        padding: 20,
-                        usePointStyle: true
-                    }
+                    labels: { padding: 20, usePointStyle: true }
                 },
                 tooltip: {
                     callbacks: {
-                        label: function(context) {
-                            const total = context.dataset.data.reduce((a, b) => a + b, 0);
-                            const percentage = ((context.raw / total) * 100).toFixed(1);
-                            return `${context.label}: ${formatCurrency(context.raw)} (${percentage}%)`;
+                        label: ctx => {
+                            const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
+                            const pct = ((ctx.raw / total) * 100).toFixed(1);
+                            return `${ctx.label}: ${formatCurrency(ctx.raw)} (${pct}%)`;
                         }
                     }
                 }
@@ -470,7 +639,6 @@ function createRegionPieChart(data) {
  * Update data tables
  */
 function updateTables(data) {
-    // Products table
     const productsBody = document.querySelector('#productsTable tbody');
     productsBody.innerHTML = data.top_products.map(p => `
         <tr>
@@ -481,7 +649,6 @@ function updateTables(data) {
         </tr>
     `).join('');
     
-    // Regions table
     const regionsBody = document.querySelector('#regionsTable tbody');
     regionsBody.innerHTML = data.region_performance.map(r => `
         <tr>
@@ -496,8 +663,9 @@ function updateTables(data) {
 /**
  * Show/hide loading overlay
  */
-function showLoading(show) {
+function showLoading(show, text = 'Processing...') {
     loadingOverlay.style.display = show ? 'flex' : 'none';
+    if (loadingText) loadingText.textContent = text;
 }
 
 /**
@@ -512,6 +680,9 @@ function showStatus(message, type) {
  * Format number as currency
  */
 function formatCurrency(value) {
+    if (value >= 1000000) {
+        return `$${(value / 1000000).toFixed(2)}M`;
+    }
     return new Intl.NumberFormat('en-US', {
         style: 'currency',
         currency: 'USD',

@@ -156,6 +156,17 @@ body {
     transform: translateY(-2px);
 }
 
+.btn-accent {
+    background: var(--accent-color);
+    color: white;
+}
+
+.btn-accent:hover {
+    background: #d97706;
+    transform: translateY(-2px);
+    box-shadow: var(--shadow);
+}
+
 .btn:disabled {
     opacity: 0.5;
     cursor: not-allowed;

@@ -46,10 +46,14 @@ const chartColors = [
     colors.danger
 ];
 
+// Sample Data Button
+const sampleBtn = document.getElementById('sampleBtn');
+
 // Event Listeners
 csvFileInput.addEventListener('change', handleFileSelect);
 uploadForm.addEventListener('submit', handleUpload);
 downloadBtn.addEventListener('click', handleDownload);
+sampleBtn.addEventListener('click', handleSampleData);
 
 /**
  * Handle file selection
@@ -60,6 +64,55 @@ function handleFileSelect(e) {
         fileName.textContent = file.name;
     } else {
         fileName.textContent = 'Choose CSV file...';
+    }
+}
+
+/**
+ * Handle sample data generation
+ */
+async function handleSampleData() {
+    showLoading(true);
+    
+    try {
+        // Generate sample data
+        const generateResponse = await fetch('/generate-sample', {
+            method: 'POST'
+        });
+        
+        const generateResult = await generateResponse.json();
+        
+        if (!generateResponse.ok) {
+            throw new Error(generateResult.error || 'Sample generation failed');
+        }
+        
+        showStatus(`✅ ${generateResult.message}`, 'success');
+        fileName.textContent = `Sample Data (${generateResult.records.toLocaleString()} records)`;
+        
+        // Fetch analytics
+        const analyzeResponse = await fetch('/analyze');
+        const analyzeResult = await analyzeResponse.json();
+        
+        if (!analyzeResponse.ok) {
+            throw new Error(analyzeResult.error || 'Analysis failed');
+        }
+        
+        // Update UI with results
+        updateKPIs(analyzeResult.kpis);
+        updateCharts(analyzeResult);
+        updateTables(analyzeResult);
+        
+        // Show sections
+        kpiSection.style.display = 'block';
+        chartsSection.style.display = 'block';
+        tablesSection.style.display = 'block';
+        
+        // Enable download button
+        downloadBtn.disabled = false;
+        
+    } catch (error) {
+        showStatus(`❌ ${error.message}`, 'error');
+    } finally {
+        showLoading(false);
     }
 }
 

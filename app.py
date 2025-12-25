@@ -5,7 +5,8 @@ Flask backend with SQLite database and Pandas analytics
 
 import os
 import sqlite3
-from datetime import datetime
+import random
+from datetime import datetime, timedelta
 from flask import Flask, render_template, request, jsonify, send_file
 import pandas as pd
 
@@ -296,6 +297,58 @@ def download_report():
         )
     except Exception as e:
         return jsonify({'error': f'Report generation failed: {str(e)}'}), 500
+
+
+@app.route('/generate-sample', methods=['POST'])
+def generate_sample_data():
+    """Generate random sample data (50,000 - 150,000 records)"""
+    try:
+        # Random record count between 50,000 and 150,000
+        num_records = random.randint(50000, 150000)
+        
+        # Configuration - dynamic customer count based on records (roughly 1 customer per 25 orders)
+        num_customers = max(1000, num_records // 25)
+        regions = ['North', 'South', 'East', 'West', 'Central']
+        products = [f'P{str(i).zfill(3)}' for i in range(1, 101)]  # 100 products
+        customers = [f'C{str(i).zfill(5)}' for i in range(1, num_customers + 1)]  # Dynamic customers
+        start_date = datetime(2023, 1, 1)
+        end_date = datetime(2025, 12, 25)
+        date_range = (end_date - start_date).days
+        
+        # Generate data
+        data = []
+        for i in range(1, num_records + 1):
+            order_date = start_date + timedelta(days=random.randint(0, date_range))
+            quantity = random.randint(1, 20)
+            unit_price = round(random.uniform(9.99, 299.99), 2)
+            data.append({
+                'order_id': i,
+                'order_date': order_date.strftime('%Y-%m-%d'),
+                'customer_id': random.choice(customers),
+                'product_id': random.choice(products),
+                'quantity': quantity,
+                'unit_price': unit_price,
+                'region': random.choice(regions),
+                'revenue': round(quantity * unit_price, 2)
+            })
+        
+        # Create DataFrame and load into database
+        df = pd.DataFrame(data)
+        
+        conn = get_db_connection()
+        conn.execute('DELETE FROM sales')
+        df.to_sql('sales', conn, if_exists='append', index=False)
+        conn.commit()
+        conn.close()
+        
+        return jsonify({
+            'success': True,
+            'message': f'Generated {num_records:,} sample records',
+            'records': num_records
+        })
+    
+    except Exception as e:
+        return jsonify({'error': f'Sample generation failed: {str(e)}'}), 500
 
 
 # Initialize database on startup

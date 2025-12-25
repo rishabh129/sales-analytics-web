@@ -1,0 +1,35 @@
+Metric,Value
+=== KEY METRICS ===,
+Total Records,2823
+Total Revenue,8290886.79
+Avg Value,2936.91
+Unique Qtr Id,4
+Unique Month Id,12
+,
+=== NUMERIC COLUMNS ===,
+ORDERNUMBER (Sum),"28,960,381.00"
+QUANTITYORDERED (Sum),"99,067.00"
+PRICEEACH (Sum),"236,168.07"
+ORDERLINENUMBER (Sum),"18,254.00"
+SALES (Sum),"10,032,628.85"
+,
+=== TOP BY ORDERDATE ===,
+11/24/2004 0:00,"115,033.48"
+11/14/2003 0:00,"109,509.88"
+11-12-2003 00:00,"90,218.58"
+12-02-2003 00:00,"87,445.18"
+10/16/2004 0:00,"86,320.39"
+,
+=== TOP BY STATUS ===,
+Shipped,"7,651,139.36"
+Cancelled,"171,195.49"
+On Hold,"158,910.20"
+Resolved,"133,868.64"
+In Process,"120,601.78"
+,
+=== TOP BY PRODUCTLINE ===,
+Classic Cars,"2,968,546.40"
+Vintage Cars,"1,644,212.05"
+Motorcycles,"971,086.29"
+Trucks and Buses,"947,355.18"
+Planes,"877,942.21"

@@ -131,6 +131,13 @@ async function handleUpload(e) {
         showValidationResults(uploadResult.validation);
         showStatus(`📁 File uploaded: ${uploadResult.records.toLocaleString()} records`, 'success');
         
+        // Auto-proceed to analysis if no issues found
+        if (uploadResult.validation.can_analyze && 
+            uploadResult.validation.error_count === 0 && 
+            uploadResult.validation.warning_count === 0) {
+            await runAnalysis();
+        }
+        
     } catch (error) {
         showStatus(`❌ ${error.message}`, 'error');
         qualityBanner.style.display = 'none';
@@ -250,12 +257,18 @@ function showValidationResults(validation) {
         noIssues.style.display = 'block';
     }
     
-    // Show/hide action buttons
+    // Show/hide action buttons based on status
     const hasWarnings = validation.warning_count > 0;
     const hasErrors = validation.error_count > 0;
     
     autoFixBtn.style.display = (hasWarnings || hasErrors) ? 'inline-flex' : 'none';
-    proceedBtn.style.display = validation.can_analyze ? 'inline-flex' : 'none';
+    
+    // Only show Proceed button if there are issues to review, otherwise auto-proceed
+    if (validation.can_analyze && (hasWarnings || hasErrors)) {
+        proceedBtn.style.display = 'inline-flex';
+    } else {
+        proceedBtn.style.display = 'none';
+    }
     
     // Show corrections if applied
     if (validation.corrections_applied && validation.corrections_applied.length > 0) {
@@ -307,6 +320,13 @@ async function handleAutoFix() {
         
         showStatus(`✅ ${result.message}`, 'success');
         showValidationResults(result.validation);
+        
+        // Auto-proceed to analysis if all issues are now fixed
+        if (result.validation.can_analyze && 
+            result.validation.error_count === 0 && 
+            result.validation.warning_count === 0) {
+            await runAnalysis();
+        }
         
     } catch (error) {
         showStatus(`❌ ${error.message}`, 'error');
